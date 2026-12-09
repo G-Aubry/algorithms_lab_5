@@ -3,6 +3,44 @@ import copy
 import sys
 
 
+class DiGraph:
+    """
+    Models a directed graph using an adjacency-set dictionary.
+    """
+    def __init__(self):
+        self._edges = dict()
+
+    def add_vertex(self, v):
+        if v not in self._edges:
+            self._edges[v] = set()
+
+    def add_edge(self, u, v):
+        self.add_vertex(u)
+        self.add_vertex(v)
+        self._edges[u].add(v)
+
+    def vertex_exists(self, v):
+        return v in self._edges
+
+    def edge_exists(self, u, v):
+        return u in self._edges and v in self._edges[u]
+
+    def get_outgoing_edges(self, u):
+        return self._edges.get(u, set())
+
+    def count_vertices(self):
+        return len(self._edges)
+
+    def count_edges(self):
+        return sum(len(neighbors) for neighbors in self._edges.values())
+
+    def edge_set(self):
+        edges = set()
+        for u, neighbors in self._edges.items():
+            for v in neighbors:
+                edges.add((u, v))
+        return edges
+
 class Vertex:
     """
     Models vertices in a graph.  The pi, color, and d attributes
@@ -92,7 +130,26 @@ def bfs(G, s):
        items from the front of the queue, and len(q) to check if the queue
        is empty (len(q) == 0).
     """
-    pass
+    for u in G._edges:
+        u.color = "WHITE"
+        u.d = sys.maxsize
+        u.pi = None
+    
+    s.color = "GRAY"
+    s.d = 0
+    s.pi = None
+    
+    q = deque()
+    q.append(s)
+    while len(q) > 0:
+        u = q.popleft()
+        for v in G.get_outgoing_edges(u):
+            if v.color == "WHITE":
+                v.color = "GRAY"
+                v.d = u.d + 1
+                v.pi = u
+                q.append(v)
+        u.color = "BLACK"
         
 def recommend_friends_for_user(G, s, max_depth):
     """
@@ -107,7 +164,31 @@ def recommend_friends_for_user(G, s, max_depth):
        items from the front of the queue, and len(q) to check if the queue
        is empty (len(q) == 0).
     """
-    pass
+    for u in G._edges:
+        u.color = "WHITE"
+        u.d = sys.maxsize
+        u.pi = None
+    
+    s.color = "GRAY"
+    s.d = 0
+    s.pi = None    
+    q = deque()
+    q.append(s)
+    visited = []
+
+    while len(q) > 0:
+        u = q.popleft()
+        if u.d <= max_depth:
+            for v in G.get_outgoing_edges(u):
+                if v.color == "WHITE":
+                    v.color = "GRAY"
+                    v.d = u.d + 1
+                    v.pi = u
+                    if v.d <= max_depth:
+                        visited.append(v)
+                        q.append(v)
+        u.color = "BLACK"    
+    return visited
     
 def recommend_all_friends(G, max_depth):
     """
@@ -116,4 +197,11 @@ def recommend_all_friends(G, max_depth):
     
     The resulting recommendations are stored as a DiGraph.
     """
-    pass
+    H = DiGraph()
+    for u in G._edges:
+        targets = recommend_friends_for_user(G, u, max_depth)
+        for v in targets:
+            if v != u and not G.edge_exists(u, v) and not G.edge_exists(v, u):
+                H.add_edge(u, v)
+                H.add_edge(v, u)
+    return H
